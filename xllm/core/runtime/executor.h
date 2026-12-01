@@ -54,7 +54,7 @@ class Executor final {
   void prepare_graph_input(const torch::Tensor& tokens,
                            const torch::Tensor& positions,
                            std::vector<KVCache>& kv_caches,
-                           const ModelParams& params);
+                           ModelParams& params);
 
   void prepare_static_mtp_graph_tasks(const SpecVerifyGraphTaskSignal& signal,
                                       const Stream& signal_stream);
