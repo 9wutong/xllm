@@ -25,7 +25,7 @@ from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, cast
 
 import torch
-from xllm_kernel.ops.attention.fia import get_fused_attention
+from xllm_kernel.ops.attention.fia import get_fused_attention, has_decode_task_rebind
 from xllm_kernel.ops.kv_cache import has_shared_full_indices_out, reshape_paged_cache, shared_full_indices_out
 
 from xllm.python import distributed, kernels
@@ -50,6 +50,7 @@ from xllm.python.attention.paged_kv_metadata import PADDING_BLOCK_ID
 from xllm.python.kernels_npu.attention import FiaVisibility
 from xllm.python.model_executor.cp_utils import cp_gather_kv
 from xllm.python.model_executor.forward_context import (
+    FiaRebindInputs,
     borrow_acl_graph_tensor,
     copy_into_execution_buffer,
     get_execution_buffer,
@@ -2180,7 +2181,30 @@ class NpuPagedAttentionBackend(KdaLinearAttentionMixin, AttentionBackend):
             if graph_context is None:
                 self._paged_fia.out(q_3d, k_flat, v_flat, **graph_options)
             else:
-                graph_context.capture_task(self._paged_fia.out, captured_query, k_flat, v_flat, **graph_options)
+                graph_context.capture_task(
+                    self._paged_fia.out,
+                    captured_query,
+                    k_flat,
+                    v_flat,
+                    rebind=FiaRebindInputs(
+                        query=captured_query,
+                        key=k_flat,
+                        value=v_flat,
+                        attention_out=captured_output,
+                        softmax_lse=state.lse,
+                        block_table=state.block_table,
+                        actual_seq_lengths=state.query,
+                        actual_seq_lengths_kv=state.kv,
+                        scale=self.scale,
+                        num_heads=self.num_heads,
+                        num_key_value_heads=self.num_kv_heads,
+                        block_size=block_size,
+                        workspace=state.workspace,
+                    )
+                    if has_decode_task_rebind()
+                    else None,
+                    **graph_options,
+                )
             return output.reshape(num_tokens, self.num_heads * self.head_dim)
 
         output, _ = self._paged_fia(

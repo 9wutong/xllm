@@ -72,3 +72,14 @@ class FusedAttention:
 def get_fused_attention() -> FusedAttention:
     """Get the startup binding and its optional split-RoPE capability."""
     return cast(FusedAttention, FUSED_ATTENTION_OPERATION.get_prepared().function)
+
+
+def has_decode_task_rebind() -> bool:
+    """Return whether a captured decode task can be refreshed by rebinding addresses.
+
+    The CANN operator this needs, and the executor-reuse calls around it, are
+    present from CANN 9.3.
+    """
+    import torch
+
+    return bool(torch.ops.xllm_kernel.fused_infer_attention_decode_rebind_available())
