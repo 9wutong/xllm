@@ -137,6 +137,8 @@ PYBIND11_MODULE(xllm_export, m) {
                      &Options::acl_graph_decode_batch_size_limit_)
       .def_readwrite("enable_graph_double_buffer",
                      &Options::enable_graph_double_buffer_)
+      .def_readwrite("enable_graph_decode_kv_capacity",
+                     &Options::enable_graph_decode_kv_capacity_)
       .def_readwrite("enable_graph_mode_decode_no_padding",
                      &Options::enable_graph_mode_decode_no_padding_)
       .def_readwrite("enable_prefill_piecewise_graph",

@@ -255,6 +255,8 @@ Options create_options(const std::string& instance_name, bool is_local) {
       .mm_encoder_graph_capture_shapes(
           execution_config.mm_encoder_graph_capture_shapes())
       .enable_graph_double_buffer(execution_config.enable_graph_double_buffer())
+      .enable_graph_decode_kv_capacity(
+          execution_config.enable_graph_decode_kv_capacity())
       .acl_graph_decode_batch_size_limit(
           execution_config.acl_graph_decode_batch_size_limit())
       .enable_graph_mode_decode_no_padding(

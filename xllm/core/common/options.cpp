@@ -280,6 +280,8 @@ std::string Options::to_string() const {
      << ", mm_encoder_graph_capture_shapes: "
      << mm_encoder_graph_capture_shapes()
      << ", enable_graph_double_buffer: " << enable_graph_double_buffer()
+     << ", enable_graph_decode_kv_capacity: "
+     << enable_graph_decode_kv_capacity()
      << ", acl_graph_decode_batch_size_limit: "
      << acl_graph_decode_batch_size_limit()
      << ", enable_graph_mode_decode_no_padding: "

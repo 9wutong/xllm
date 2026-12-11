@@ -296,6 +296,8 @@ class Options {
   PROPERTY(int32_t, mm_encoder_graph_capture_shapes) = 8;
   // alternate NPU graph slots so input preparation can overlap replay
   PROPERTY(bool, enable_graph_double_buffer) = true;
+  // capture the KV upper bound of a capacity tier and mask the tail on device
+  PROPERTY(bool, enable_graph_decode_kv_capacity) = false;
   // enable graph-mode decode without padding
   PROPERTY(bool, enable_graph_mode_decode_no_padding) = false;
   // enable piecewise graph for prefill

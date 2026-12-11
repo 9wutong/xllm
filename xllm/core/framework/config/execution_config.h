@@ -64,6 +64,7 @@ class ExecutionConfig final {
          "enable_graph_mm_encoder",
          "mm_encoder_graph_capture_shapes",
          "enable_graph_double_buffer",
+         "enable_graph_decode_kv_capacity",
          "enable_graph_mode_decode_no_padding",
          "enable_prefill_piecewise_graph",
          "enable_graph_vmm_pool",
@@ -94,6 +95,10 @@ class ExecutionConfig final {
   PROPERTY(int32_t, mm_encoder_graph_capture_shapes) = 8;
 
   PROPERTY(bool, enable_graph_double_buffer) = true;
+
+  // Decode graphs keep a capacity tier's KV upper bound and mask the tail from
+  // device lengths, so no replay refreshes the attention host parameters.
+  PROPERTY(bool, enable_graph_decode_kv_capacity) = false;
 
   PROPERTY(bool, enable_graph_mode_decode_no_padding) = false;
 

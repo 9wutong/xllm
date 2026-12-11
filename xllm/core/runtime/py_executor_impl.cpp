@@ -256,9 +256,10 @@ PyExecutorImpl::PyExecutorImpl(CausalLM* model,
   if (decode_batch_width != num_decode_tokens_per_req) {
     executor_config["decode_batch_width"] = decode_batch_width;
   }
-  if (is_mtp && num_speculative_tokens > 0 && dp_size == 1 && cp_size == 1 &&
-      kv_split_size == 1 && options.layerwise_split_size() == 1 &&
-      options.task_type() == "generate" &&
+  const bool kv_capacity_graph_supported =
+      dp_size == 1 && cp_size == 1 && kv_split_size == 1 &&
+      options.layerwise_split_size() == 1 && options.task_type() == "generate";
+  if (is_mtp && num_speculative_tokens > 0 && kv_capacity_graph_supported &&
       (model_type == "qwen3_5" || model_type == "qwen3_5_text" ||
        model_type == "qwen3_5_mtp") &&
       args.n_routed_experts() == 0) {
@@ -267,6 +268,9 @@ PyExecutorImpl::PyExecutorImpl(CausalLM* model,
             ? "host"
         : is_draft_engine ? "fixed_device"
                           : "device";
+  } else if (options.enable_graph_decode_kv_capacity() &&
+             kv_capacity_graph_supported) {
+    executor_config["kv_capacity_mode"] = "fixed_device";
   }
   executor_config["enable_graph_mode_decode_no_padding"] =
       options.enable_graph_mode_decode_no_padding();

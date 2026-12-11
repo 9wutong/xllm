@@ -190,6 +190,12 @@ int main(int argc, char* argv[]) {
         << "Spawn worker expects 0 or 1 for attention DP weight sharding.";
     return 1;
   }
+  const auto enable_graph_decode_kv_capacity = protocol::parse_bool(
+      argv[protocol::kEnableGraphDecodeKvCapacityArgumentIndex]);
+  if (!enable_graph_decode_kv_capacity) {
+    LOG(ERROR) << "Spawn worker expects 0 or 1 for decode KV capacity graphs.";
+    return 1;
+  }
 
   std::string master_node_addr = std::string(argv[1]);
   int32_t local_rank = atoi(argv[2]);
@@ -280,6 +286,7 @@ int main(int argc, char* argv[]) {
       .enable_fia_decode(*enable_fia_decode)
       .enable_graph_vmm_pool(*enable_graph_vmm_pool)
       .enable_graph_double_buffer(*enable_graph_double_buffer)
+      .enable_graph_decode_kv_capacity(*enable_graph_decode_kv_capacity)
       .acl_graph_decode_batch_size_limit(*graph_decode_batch_size_limit)
       .enable_graph_mode_decode_no_padding(enable_graph_mode_decode_no_padding)
       .enable_prefill_piecewise_graph(enable_prefill_piecewise_graph)
@@ -318,6 +325,8 @@ int main(int argc, char* argv[]) {
       << ", profile_backend = " << profile_backend
       << ", profile_dir = " << profile_dir
       << ", enable_graph_double_buffer = " << enable_graph_double_buffer.value()
+      << ", enable_graph_decode_kv_capacity = "
+      << enable_graph_decode_kv_capacity.value()
       << ", acl_graph_decode_batch_size_limit = "
       << graph_decode_batch_size_limit.value()
       << ", enable_graph_mode_decode_no_padding = "

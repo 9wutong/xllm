@@ -61,6 +61,12 @@ DEFINE_bool(enable_graph_double_buffer,
             "Whether to enable double-buffered ACL graph persistent params "
             "and graph instances for NPU schedule-overlap decode.");
 
+DEFINE_bool(enable_graph_decode_kv_capacity,
+            false,
+            "Whether decode graphs hold the KV upper bound of a capacity tier "
+            "and take each step's length from device memory. Replay then needs "
+            "no per-layer attention host preparation.");
+
 DEFINE_bool(enable_graph_mode_decode_no_padding,
             false,
             "Whether to enable graph execution for decode phase without "
@@ -137,6 +143,7 @@ void ExecutionConfig::from_flags() {
   XLLM_CONFIG_ASSIGN_FROM_FLAG(enable_graph_mm_encoder);
   XLLM_CONFIG_ASSIGN_FROM_FLAG(mm_encoder_graph_capture_shapes);
   XLLM_CONFIG_ASSIGN_FROM_FLAG(enable_graph_double_buffer);
+  XLLM_CONFIG_ASSIGN_FROM_FLAG(enable_graph_decode_kv_capacity);
   XLLM_CONFIG_ASSIGN_FROM_FLAG(enable_graph_mode_decode_no_padding);
   XLLM_CONFIG_ASSIGN_FROM_FLAG(enable_prefill_piecewise_graph);
   XLLM_CONFIG_ASSIGN_FROM_FLAG(enable_graph_vmm_pool);
@@ -160,6 +167,7 @@ void ExecutionConfig::from_json(const JsonReader& json) {
   XLLM_CONFIG_ASSIGN_FROM_JSON(enable_graph_mm_encoder);
   XLLM_CONFIG_ASSIGN_FROM_JSON(mm_encoder_graph_capture_shapes);
   XLLM_CONFIG_ASSIGN_FROM_JSON(enable_graph_double_buffer);
+  XLLM_CONFIG_ASSIGN_FROM_JSON(enable_graph_decode_kv_capacity);
   XLLM_CONFIG_ASSIGN_FROM_JSON(enable_graph_mode_decode_no_padding);
   XLLM_CONFIG_ASSIGN_FROM_JSON(enable_prefill_piecewise_graph);
   XLLM_CONFIG_ASSIGN_FROM_JSON(enable_graph_vmm_pool);
@@ -192,6 +200,8 @@ void ExecutionConfig::append_config_json(
       config_json, default_config, mm_encoder_graph_capture_shapes);
   APPEND_CONFIG_JSON_VALUE_IF_NOT_DEFAULT(
       config_json, default_config, enable_graph_double_buffer);
+  APPEND_CONFIG_JSON_VALUE_IF_NOT_DEFAULT(
+      config_json, default_config, enable_graph_decode_kv_capacity);
   APPEND_CONFIG_JSON_VALUE_IF_NOT_DEFAULT(
       config_json, default_config, enable_graph_mode_decode_no_padding);
   APPEND_CONFIG_JSON_VALUE_IF_NOT_DEFAULT(
