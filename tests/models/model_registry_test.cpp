@@ -177,6 +177,36 @@ TEST(ModelRegistryTest, FluxResolvesCheckpointClassAndKeepsNativeFactory) {
   EXPECT_NE(policy->validate_request(params), nullptr);
 }
 
+TEST(ModelRegistryTest, FluxFillChecksNamedImagesAndPackedCondition) {
+  const std::string type = resolve_dit_model_type("FluxFillPipeline", "fill");
+  EXPECT_EQ(type, "FluxFillPipeline");
+  EXPECT_TRUE(ModelRegistry::has_dit_model_factory(type));
+  EXPECT_TRUE(ModelRegistry::has_dit_model_factory("fluxfill"));
+  const auto* policy = find_dit_model_policy(type);
+  ASSERT_NE(policy, nullptr);
+  DiTRequestParams params;
+  params.generation_params.height = 64;
+  params.generation_params.width = 96;
+  auto& media = params.input_params.media_sources;
+  const torch::Tensor image = torch::zeros({3, 64, 96}, torch::kUInt8);
+  media.add("mask_image", "image", image);
+  EXPECT_NE(policy->validate_request(params), nullptr);
+  media.add("image", "image", image);
+  EXPECT_EQ(policy->validate_request(params), nullptr);
+  media.at(0).modality = "video";
+  EXPECT_NE(policy->validate_request(params), nullptr);
+  media.at(0).modality = "image";
+  auto& tensors = params.input_params.tensor_sources;
+  tensors.add("masked_image_latent", torch::zeros({24, 320}));
+  EXPECT_EQ(policy->validate_request(params), nullptr);
+  tensors.entries().front().tensor = torch::zeros({24, 64});
+  EXPECT_NE(policy->validate_request(params), nullptr);
+  tensors.entries().front().tensor = torch::zeros({25, 320});
+  EXPECT_NE(policy->validate_request(params), nullptr);
+  tensors.entries().front().tensor = torch::zeros({24, 320}, torch::kInt32);
+  EXPECT_NE(policy->validate_request(params), nullptr);
+}
+
 TEST(ModelRegistryTest, QwenImageEditPoliciesDistinguishReferenceCounts) {
   const auto* edit = find_dit_model_policy(
       resolve_dit_model_type("QwenImageEditPipeline", "edit"));

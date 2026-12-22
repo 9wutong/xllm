@@ -17,7 +17,14 @@ from pathlib import Path
 
 import pytest
 import torch
-from diffusers import AutoencoderKL, FlowMatchEulerDiscreteScheduler, FluxPipeline, FluxTransformer2DModel
+from diffusers import (
+    AutoencoderKL,
+    FlowMatchEulerDiscreteScheduler,
+    FluxFillPipeline,
+    FluxPipeline,
+    FluxTransformer2DModel,
+)
+from PIL import Image
 from safetensors import safe_open
 from safetensors.torch import save_file
 from transformers import CLIPTextConfig, CLIPTextModel
@@ -54,12 +61,19 @@ def test_flux_clip_position_ids(tmp_path: Path) -> None:
 
 
 @pytest.mark.skipif(os.environ.get("XLLM_TEST_NPU") != "1", reason="requires an idle NPU")
+@pytest.mark.parametrize(("pipeline_class", "channels"), [(FluxPipeline, 64), (FluxFillPipeline, 384)])
 @torch.no_grad()
-def test_flux_matches_diffusers(tmp_path: Path) -> None:
+def test_flux_matches_diffusers(tmp_path: Path, pipeline_class: type, channels: int) -> None:
     torch.manual_seed(42)
     device = torch.device("npu:0")
     transformer = FluxTransformer2DModel(
-        num_layers=1, num_single_layers=2, num_attention_heads=2, attention_head_dim=128, guidance_embeds=True
+        in_channels=channels,
+        out_channels=64,
+        num_layers=1,
+        num_single_layers=2,
+        num_attention_heads=2,
+        attention_head_dim=128,
+        guidance_embeds=True,
     ).eval()
     vae = AutoencoderKL(
         block_out_channels=(32, 32, 32, 32),
@@ -70,7 +84,9 @@ def test_flux_matches_diffusers(tmp_path: Path) -> None:
         scaling_factor=0.3611,
     ).eval()
     scheduler = FlowMatchEulerDiscreteScheduler(use_dynamic_shifting=True)
-    pipeline = get_pipeline_class("FluxPipeline")(str(device), True, 0, 1, 0, 1, 0, 1, *([_unexpected_collective] * 5))
+    pipeline = get_pipeline_class(pipeline_class.__name__)(
+        str(device), True, 0, 1, 0, 1, 0, 1, *([_unexpected_collective] * 5)
+    )
     pipeline._components.update(tokenizer=None, tokenizer_2=None, text_encoder=None, text_encoder_2=None)
     for name, model in (("transformer", transformer), ("vae", vae)):
         path = tmp_path / name
@@ -79,7 +95,7 @@ def test_flux_matches_diffusers(tmp_path: Path) -> None:
             pipeline.load_component(name, str(path), [shard])
     scheduler.save_pretrained(tmp_path / "scheduler")
     pipeline.load_component("scheduler", str(tmp_path / "scheduler"), [])
-    reference = FluxPipeline(
+    reference = pipeline_class(
         transformer=transformer.to(device, torch.bfloat16),
         vae=vae.to(device, torch.bfloat16),
         scheduler=scheduler,
@@ -92,7 +108,14 @@ def test_flux_matches_diffusers(tmp_path: Path) -> None:
     pooled = torch.randn(1, 768, device=device, dtype=torch.bfloat16)
     # Cross the 32-step modulation boundary and exercise the final partial chunk.
     generation = dict(height=64, width=96, num_inference_steps=33, guidance_scale=3.5, max_sequence_length=16)
+    media: dict[str, torch.Tensor] = {}
+    if pipeline_class is FluxFillPipeline:
+        image = torch.randint(256, (1, 3, 64, 96), dtype=torch.uint8)
+        mask = torch.zeros_like(image)
+        mask[:, :, 16:48, 24:72] = 255
+        media = {"mask_image": mask, "image": image}
     expected = reference(
+        **{name: Image.fromarray(value[0].permute(1, 2, 0).numpy()) for name, value in media.items()},
         prompt_embeds=prompt,
         pooled_prompt_embeds=pooled,
         generator=torch.Generator().manual_seed(0),
@@ -101,6 +124,7 @@ def test_flux_matches_diffusers(tmp_path: Path) -> None:
     ).images
     batch = dict(
         generation_params=dict(**generation, seed=0, seed_is_set=True),
+        media_sources=[(name, "image", value, {}) for name, value in media.items()],
         tensor_sources=[("prompt_embed", prompt, {}), ("pooled_prompt_embed", pooled, {})],
     )
     outputs, audio = pipeline.forward(batch)
