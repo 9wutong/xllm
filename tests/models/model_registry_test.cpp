@@ -134,6 +134,49 @@ TEST(ModelRegistryTest, RejectsUnsupportedVideoDecodePrecisionBeforeLoading) {
                "dit_vae_decode_dtype=bf16");
 }
 
+TEST(ModelRegistryTest, FluxResolvesCheckpointClassAndKeepsNativeFactory) {
+  const std::string type = resolve_dit_model_type("FluxPipeline", "custom-id");
+  EXPECT_EQ(type, "FluxPipeline");
+  EXPECT_TRUE(ModelRegistry::has_dit_model_factory(type));
+  EXPECT_TRUE(ModelRegistry::has_dit_model_factory("flux"));
+  const auto* policy = find_dit_model_policy(type);
+  ASSERT_NE(policy, nullptr);
+  DiTRequestParams params;
+  params.generation_params.height = 64;
+  params.generation_params.width = 96;
+  params.input_params.prompt = "A lighthouse";
+  EXPECT_EQ(policy->validate_request(params), nullptr);
+  params.generation_params.num_inference_steps = 1001;
+  EXPECT_NE(policy->validate_request(params), nullptr);
+  params.generation_params.num_inference_steps = 1000;
+  EXPECT_EQ(policy->validate_request(params), nullptr);
+  params.generation_params.max_sequence_length = 513;
+  EXPECT_NE(policy->validate_request(params), nullptr);
+  params.generation_params.max_sequence_length = 512;
+  params.input_params.negative_prompt = "fog";
+  EXPECT_NE(policy->validate_request(params), nullptr);
+  params.input_params.negative_prompt.clear();
+  auto& tensors = params.input_params.tensor_sources;
+  const torch::Tensor prompt_embed = torch::zeros({513, 4096});
+  tensors.add("prompt_embed", prompt_embed.narrow(0, 0, 512));
+  EXPECT_NE(policy->validate_request(params), nullptr);
+  tensors.add("pooled_prompt_embed", torch::zeros({768}));
+  EXPECT_EQ(policy->validate_request(params), nullptr);
+  tensors.entries().front().tensor = prompt_embed;
+  EXPECT_NE(policy->validate_request(params), nullptr);
+  tensors.entries().front().tensor = prompt_embed.narrow(0, 0, 512);
+  tensors.add("latent", torch::zeros({24, 64}));
+  EXPECT_EQ(policy->validate_request(params), nullptr);
+  params.generation_params.height = 65;
+  EXPECT_NE(policy->validate_request(params), nullptr);
+  params.generation_params.height = 80;
+  EXPECT_NE(policy->validate_request(params), nullptr);
+  params.generation_params.height = 64;
+  params.input_params.media_sources.add(
+      "image", "image", torch::zeros({3, 64, 96}, torch::kUInt8));
+  EXPECT_NE(policy->validate_request(params), nullptr);
+}
+
 TEST(ModelRegistryTest, QwenImageEditPoliciesDistinguishReferenceCounts) {
   const auto* edit = find_dit_model_policy(
       resolve_dit_model_type("QwenImageEditPipeline", "edit"));
