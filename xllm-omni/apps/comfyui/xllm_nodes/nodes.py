@@ -16,10 +16,18 @@
 
 from comfy_api.latest import ComfyExtension, io
 
+from .flux.nodes import XLLMFluxGenerate, XLLMFluxLoader
 from .minimax_h3_nodes import XLLMH3ConditioningLoader, XLLMH3Generate, XLLMH3TextEncode
 from .server import XLLMServerNode
 
 
 class XLLMExtension(ComfyExtension):
     async def get_node_list(self) -> list[type[io.ComfyNode]]:
-        return [XLLMServerNode, XLLMH3TextEncode, XLLMH3ConditioningLoader, XLLMH3Generate]
+        return [
+            XLLMServerNode,
+            XLLMH3TextEncode,
+            XLLMH3ConditioningLoader,
+            XLLMH3Generate,
+            XLLMFluxGenerate,
+            XLLMFluxLoader,
+        ]

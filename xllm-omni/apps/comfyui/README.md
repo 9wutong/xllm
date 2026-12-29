@@ -13,11 +13,10 @@ See the License for the specific language governing permissions and
 limitations under the License.
 -->
 
-# xLLM Server Mode for ComfyUI
+# xLLM for ComfyUI
 
-Generate video with audio on an xLLM Ascend server and return a native ComfyUI
-`VIDEO`. The nodes send MiniMax-H3 text conditioning to the server, which runs
-the diffusion model and decoders. ComfyUI needs no local xLLM installation.
+Run FLUX.1-dev or MiniMax-H3 on an xLLM server. For FLUX.1-dev you can
+also use a local xLLM transformer with ComfyUI's sampler.
 
 ## Install
 
@@ -28,8 +27,56 @@ restart ComfyUI. From the xLLM repository root, run
 cp -R xllm-omni/apps/comfyui/xllm_nodes /path/to/ComfyUI/custom_nodes/
 ```
 
-Use a ComfyUI version with the V3 API (`comfy_api.latest`), native `VIDEO`
+Use ComfyUI with the V3 API (`comfy_api.latest`). MiniMax-H3 also needs native `VIDEO`
 and MiniMax-H3 text encoding. ComfyUI already includes `torch` and `aiohttp`.
+
+## FLUX.1-dev
+
+Both examples return a native `IMAGE` to Save Image. Submit the API prompt
+dictionaries below to ComfyUI or connect the nodes in the UI.
+
+### Server mode
+
+Start the [FLUX.1-dev service](../../../docs/src/content/docs/en/cookbook/diffusion_models/flux/flux.md#start-the-service).
+Connect **xLLM Server** to **xLLM FLUX.1-dev Generate**. Set the server URL
+without `/v1` and match the model ID to `--model_id`. ComfyUI needs no local
+weights or xLLM installation. Use multiples of 16 for width and height.
+The node returns one RGB image and JSON metadata.
+
+[Server workflow](workflows/flux_server_api.json)
+
+### Integrated mode
+
+Install xLLM in ComfyUI's Python environment on a single Ascend NPU.
+Use the BF16 Diffusers transformer directory, including `config.json`,
+the safetensors files and their index if sharded. The example expects
+these paths relative to `ComfyUI/models/`.
+
+| Path | Component |
+| --- | --- |
+| `diffusion_models/flux1-dev/` | Contents of `FLUX.1-dev/transformer/` |
+| `text_encoders/clip_l.safetensors` | CLIP-L |
+| `text_encoders/t5xxl.safetensors` | T5-XXL in one file |
+| `vae/ae.safetensors` | FLUX.1 autoencoder |
+
+Select `flux1-dev` in **xLLM FLUX.1-dev DiT Loader** and connect its
+`MODEL` output to KSampler. Use batch size 1, CFG 1 and FluxGuidance.
+ComfyUI runs both text encoders, scheduling and VAE decoding. The xLLM
+transformer stays resident until model eviction. LoRA, ControlNet,
+reference images and custom RoPE settings are unsupported.
+
+[Integrated workflow](workflows/flux_integrated_api.json)
+
+To run either example from this directory, adjust the filenames or server
+address in the JSON and set `workflow` to the desired file.
+
+```bash
+workflow=workflows/flux_integrated_api.json
+jq '{prompt: .}' "$workflow" | curl -fsS http://127.0.0.1:8188/api/prompt \
+  -H 'Content-Type: application/json' --data-binary @-
+```
+
+## MiniMax-H3 server mode
 
 Follow the [MiniMax-H3 cookbook](../../../docs/src/content/docs/en/cookbook/diffusion_models/minimax/minimax_h3.md#comfyui-server-mode)
 to start `xllm serve`, prepare the text encoder and submit an example workflow.
@@ -38,7 +85,7 @@ Both workflows send precomputed conditioning, so the server can run without
 a text encoder. Set **xLLM Server** to the server's `--model_id` and base URL,
 for example `http://127.0.0.1:8000` without `/v1`.
 
-## Generate from text
+### Generate from text
 
 1. Use ComfyUI's **Load CLIP** with `type=minimax` and the matching **MiniMax-H3
    video text-encoder** weights. These are the H3 Qwen3-VL-32B encoder weights
@@ -54,7 +101,7 @@ for example `http://127.0.0.1:8000` without `/v1`.
 The text node forwards the H3 encoder's `minimax_token_tags` with the embeddings.
 It accepts one unscheduled, text-only conditioning.
 
-## Generate from existing conditioning
+### Generate from existing conditioning
 
 Put a trusted `conditioning.pt` in `ComfyUI/input/` and use **xLLM MiniMax-H3
 Conditioning Loader**. Save these fields in a PyTorch dictionary.
@@ -67,7 +114,7 @@ Loading uses `torch.load(..., weights_only=True)` on CPU. Changing file contents
 invalidates the loader's cache. This route is useful for comparing a known
 conditioning against a direct HTTP request.
 
-## Parameters and results
+### Parameters and results
 
 The initial settings are 1344×768, 124 frames, 24 FPS, 50 steps and seed 42.
 Each request produces one video with 32 kHz audio. xLLM aligns the dimensions and
@@ -89,7 +136,7 @@ ComfyUI execution cache after changing weights or backend implementation behind
 an unchanged endpoint/model ID. Temporary MP4 files remain available to downstream
 nodes and cached `VIDEO` objects. Use Save Video for durable output.
 
-## Example API workflows
+### Example API workflows
 
 The [conditioning](workflows/minimax_h3_conditioning_api.json) and
 [text-to-video](workflows/minimax_h3_text_to_video_api.json) examples are
