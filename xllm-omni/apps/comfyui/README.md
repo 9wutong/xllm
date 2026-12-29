@@ -76,6 +76,21 @@ jq '{prompt: .}' "$workflow" | curl -fsS http://127.0.0.1:8188/api/prompt \
   -H 'Content-Type: application/json' --data-binary @-
 ```
 
+## FLUX.1 Canny
+
+Start the FLUX.1 Canny service with `--model_id=flux-control`.
+Place a black image with white edges in ComfyUI's input directory as
+`canny.png`. Width and height must be multiples of 16. The generation
+node accepts the edge map directly. To start with a photo, connect
+ComfyUI's Canny node first.
+
+For integrated mode, use the FLUX.1-dev text encoders and VAE. Link
+the Canny checkpoint's `transformer/` to `models/diffusion_models/flux1-control`.
+Pass the edge map through **InstructPixToPixConditioning** and use
+**xLLM FLUX.1 Canny DiT Loader** with batch size 1 and CFG 1.
+
+[Server Mode](workflows/flux_control_server_api.json) · [Integrated Mode](workflows/flux_control_integrated_api.json)
+
 ## MiniMax-H3 server mode
 
 Follow the [MiniMax-H3 cookbook](../../../docs/src/content/docs/en/cookbook/diffusion_models/minimax/minimax_h3.md#comfyui-server-mode)

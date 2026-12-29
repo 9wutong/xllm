@@ -33,12 +33,15 @@ class FluxDiT(IntegratedDiT):
     dtype = torch.bfloat16
     patch_size = 2
 
-    def __init__(self, name: str, device: torch.device) -> None:
+    def __init__(self, name: str, device: torch.device, channels: int) -> None:
         super().__init__()
         self.directory = transformer_path(name)
         config = json.loads((self.directory / "config.json").read_text(encoding="utf-8"))
         if config.get("_class_name") != "FluxTransformer2DModel" or config.get("quantization_config"):
-            raise ValueError("Expected an unquantized FLUX.1-dev transformer")
+            raise ValueError("Expected an unquantized FLUX.1 transformer")
+        if config.get("in_channels") != channels * 4:
+            raise ValueError(f"Expected {channels * 4} packed input channels for this FLUX.1 loader")
+        self.channels = channels
         self.files = weight_files(self.directory)
         self.device = device
 
@@ -46,7 +49,7 @@ class FluxDiT(IntegratedDiT):
         from xllm_omni.python.dit.models.transformers.flux import load_transformer
 
         with open_shards(self.files) as shards:
-            transformer = load_transformer(str(self.directory), shards, self.device, in_channels=64)
+            transformer = load_transformer(str(self.directory), shards, self.device, in_channels=self.channels * 4)
         # The patcher must not move or patch xLLM's fused weights as a ComfyUI submodule.
         self._backend = (transformer.eval(),)
 
@@ -54,16 +57,16 @@ class FluxDiT(IntegratedDiT):
         self._backend = ()
 
     def forward_step(self, x: torch.Tensor, timestep: torch.Tensor, **conditions: Any) -> torch.Tensor:
-        if x.shape[:2] != (1, 16) or timestep.numel() != 1:
-            raise ValueError("xLLM FLUX.1-dev requires one latent image per call. Use batch size 1 and CFG 1.")
+        if x.shape[:2] != (1, self.channels) or timestep.numel() != 1:
+            raise ValueError("xLLM FLUX.1 requires one latent image per call. Use batch size 1 and CFG 1.")
         if any(
             conditions.get(key) is not None
             for key in ("control", "ref_latents", "attention_mask", "view_grid", "token_keep")
         ):
-            raise ValueError("xLLM FLUX.1-dev supports text conditioning only")
+            raise ValueError("xLLM FLUX.1 does not support additional conditioning")
         options = conditions.get("transformer_options", {})
         if any(options.get(key) for key in ("rope_options", "patches", "patches_replace")):
-            raise ValueError("xLLM FLUX.1-dev does not support RoPE overrides or transformer patches")
+            raise ValueError("xLLM FLUX.1 does not support RoPE overrides or transformer patches")
         context = conditions["context"].to(self.dtype)
         pooled = conditions["y"].to(self.dtype)
         guidance = conditions.get("guidance")
@@ -87,12 +90,12 @@ class FluxDiT(IntegratedDiT):
         return velocity[:, :, :height, :width].to(x.dtype)
 
 
-def load_model(name: str) -> ModelPatcher:
+def load_model(name: str, *, channels: int = 16) -> ModelPatcher:
     device = model_management.get_torch_device()
     if device.type != "npu":
-        raise ValueError("Integrated FLUX.1-dev requires an Ascend NPU. Use xLLM Server for remote generation.")
-    adapter = FluxDiT(name, device)
-    config = supported_models.Flux({"disable_unet_model_creation": True, "in_channels": 16, "out_channels": 16})
+        raise ValueError("Integrated FLUX.1 requires an Ascend NPU. Use xLLM Server for remote generation.")
+    adapter = FluxDiT(name, device, channels)
+    config = supported_models.Flux({"disable_unet_model_creation": True, "in_channels": channels, "out_channels": 16})
     patcher = IntegratedModelPatcher(
         config.get_model({}, device=device),
         load_device=device,

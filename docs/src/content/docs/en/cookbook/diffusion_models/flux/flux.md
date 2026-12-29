@@ -229,3 +229,20 @@ The front count must be positive. Front and back counts together cannot
 exceed the number of joint and single-stream blocks (19 + 38 for FLUX.1-dev).
 An optional `static_step_mask` uses one bit per step, starting with `1`.
 A `1` computes the step and a `0` reuses the cached residual.
+
+## FLUX.1 Canny in ComfyUI
+
+Install the [xLLM nodes](https://github.com/xLLM-AI/xllm/tree/main/xllm-omni/apps/comfyui) and restart ComfyUI.
+
+Start the FLUX.1 Canny service with `--model_id=flux-control`.
+Place a black image with white edges in ComfyUI's input directory as
+`canny.png`. Width and height must be multiples of 16. The generation
+node accepts the edge map directly. To start with a photo, connect
+ComfyUI's Canny node first.
+
+For integrated mode, use the FLUX.1-dev text encoders and VAE. Link
+the Canny checkpoint's `transformer/` to `models/diffusion_models/flux1-control`.
+Pass the edge map through **InstructPixToPixConditioning** and use
+**xLLM FLUX.1 Canny DiT Loader** with batch size 1 and CFG 1.
+
+[Server Mode](https://github.com/xLLM-AI/xllm/blob/main/xllm-omni/apps/comfyui/workflows/flux_control_server_api.json) · [Integrated Mode](https://github.com/xLLM-AI/xllm/blob/main/xllm-omni/apps/comfyui/workflows/flux_control_integrated_api.json)
