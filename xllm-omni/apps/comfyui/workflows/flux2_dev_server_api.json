@@ -1,0 +1,44 @@
+{
+  "1": {
+    "class_type": "XLLMServer",
+    "inputs": {
+      "base_url": "http://127.0.0.1:8000",
+      "model": "flux2-dev",
+      "timeout_seconds": 3600
+    }
+  },
+  "2": {
+    "class_type": "XLLMFlux2Generate",
+    "inputs": {
+      "server": [
+        "1",
+        0
+      ],
+      "width": 1024,
+      "height": 1024,
+      "steps": 28,
+      "guidance": 2.5,
+      "seed": 42,
+      "conditioning": [
+        "4",
+        0
+      ]
+    }
+  },
+  "3": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "images": [
+        "2",
+        0
+      ],
+      "filename_prefix": "xLLM_FLUX2_flux2_server"
+    }
+  },
+  "4": {
+    "class_type": "XLLMFlux2ConditioningLoader",
+    "inputs": {
+      "filename": "flux2-prompt.safetensors"
+    }
+  }
+}

@@ -125,3 +125,21 @@ Path("flux2.png").write_bytes(base64.b64decode(result))
 ```
 
 Python 后端在 eager 模式下使用稠密注意力，每次请求生成一张图。宽高须为 16 的倍数，默认 `512*512`。去噪步数支持 1 到 1000 步，默认 28 步。引导系数默认 3.5，种子默认 42，支持显式传 0。可选的 `input.latent` 形状为 `[128, height/16, width/16]`。暂不支持参考图、负向提示词、true CFG、Cache-DiT 和量化。
+
+## 在 ComfyUI 中使用 FLUX.2-dev
+
+安装 [xLLM 节点](https://github.com/xLLM-AI/xllm/tree/main/xllm-omni/apps/comfyui)，然后重启 ComfyUI。
+
+两种模式都接受一条 FLUX.2 的文本条件。可用 ComfyUI 的 FLUX.2 Mistral 编码器配合 CLIP Text Encode，也可在本页编码示例中重排层维度前保存 `prompt`。
+
+```python
+from safetensors.torch import save_file
+
+save_file({"prompt_embed": prompt[0].cpu().contiguous()}, "flux2-prompt.safetensors")
+```
+
+将文件放到 ComfyUI 的 input 目录。加载器读取形状为 `[tokens, 15360]` 的浮点张量，长度为 1 至 512。更改提示词后需重新编码。服务模式向 `--model_id=flux2-dev` 对应的服务传入 BF16 格式的三层 Mistral 隐状态。
+
+集成模式将 Diffusers 的 `transformer/` 链接到 `models/diffusion_models/flux2-dev`，并使用 `models/vae/flux2-vae.safetensors`。选择 Empty Flux 2 Latent、批大小 1 和 CFG 1。单张 64 GB 昇腾卡上默认使用 Accelerate 将最后 12 个单流块放在主机内存。仅当显存能容纳全部 BF16 权重和激活时才将 `offload_blocks` 设为 0。
+
+[Server Mode](https://github.com/xLLM-AI/xllm/blob/main/xllm-omni/apps/comfyui/workflows/flux2_dev_server_api.json) · [Integrated Mode](https://github.com/xLLM-AI/xllm/blob/main/xllm-omni/apps/comfyui/workflows/flux2_dev_integrated_api.json)

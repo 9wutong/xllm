@@ -140,3 +140,30 @@ It accepts dimensions divisible by 16 (default `512*512`), 1 to 1000 steps
 support for explicit zero). Optional `input.latent` has shape
 `[128, height/16, width/16]`. Reference images, negative prompts, true CFG,
 Cache-DiT and quantization are unsupported.
+
+## FLUX.2-dev in ComfyUI
+
+Install the [xLLM nodes](https://github.com/xLLM-AI/xllm/tree/main/xllm-omni/apps/comfyui) and restart ComfyUI.
+
+Both workflows accept one ComfyUI FLUX.2 text conditioning. Use CLIP
+Text Encode with a FLUX.2 Mistral encoder, or save the `prompt` tensor from
+the FLUX.2-dev cookbook before reshaping it.
+
+```python
+from safetensors.torch import save_file
+
+save_file({"prompt_embed": prompt[0].cpu().contiguous()}, "flux2-prompt.safetensors")
+```
+
+Put the file in ComfyUI's input directory. **xLLM FLUX.2-dev Conditioning
+Loader** reads a floating-point tensor of shape `[tokens, 15360]`, with 1
+to 512 tokens. Recompute it for each prompt. Server mode sends the three
+Mistral layers as BF16 to the service running with `--model_id=flux2-dev`.
+
+For integrated mode, link the Diffusers `transformer/` directory to
+`models/diffusion_models/flux2-dev` and use `models/vae/flux2-vae.safetensors`.
+Choose Empty Flux 2 Latent, batch size 1 and CFG 1. On a 64 GB Ascend NPU,
+keep the last 12 single-stream blocks on the host with Accelerate.
+Set `offload_blocks` to zero only when the entire BF16 model and activations fit.
+
+[Server Mode](https://github.com/xLLM-AI/xllm/blob/main/xllm-omni/apps/comfyui/workflows/flux2_dev_server_api.json) · [Integrated Mode](https://github.com/xLLM-AI/xllm/blob/main/xllm-omni/apps/comfyui/workflows/flux2_dev_integrated_api.json)
