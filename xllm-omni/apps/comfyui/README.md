@@ -76,6 +76,22 @@ jq '{prompt: .}' "$workflow" | curl -fsS http://127.0.0.1:8188/api/prompt \
   -H 'Content-Type: application/json' --data-binary @-
 ```
 
+## FLUX.2 Klein
+
+Use a distilled Klein checkpoint. Server mode sends plain text to
+`--model_id=flux2-klein`. The default workflow runs four steps.
+
+For integrated mode, place `model_index.json` and the entire `transformer/`
+directory under `models/diffusion_models/flux2-klein-4b/`. Select
+`flux2-klein-4b/transformer` in **xLLM FLUX.2 Klein DiT Loader**.
+Use a ComfyUI Qwen3-4B text encoder in `models/text_encoders/qwen_3_4b.safetensors`
+and the FLUX.2 VAE in `models/vae/flux2-vae.safetensors`. For Klein 9B,
+select `flux2-klein-9b/transformer` and `qwen_3_8b.safetensors` together.
+Use Empty Flux 2 Latent, batch size 1 and CFG 1. Only text-to-image
+sampling is supported.
+
+[Server Mode](workflows/flux2_klein_server_api.json) · [Integrated Mode](workflows/flux2_klein_integrated_api.json)
+
 ## MiniMax-H3 server mode
 
 Follow the [MiniMax-H3 cookbook](../../../docs/src/content/docs/en/cookbook/diffusion_models/minimax/minimax_h3.md#comfyui-server-mode)

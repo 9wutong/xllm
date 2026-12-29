@@ -17,6 +17,7 @@
 from comfy_api.latest import ComfyExtension, io
 
 from .flux.nodes import XLLMFluxGenerate, XLLMFluxLoader
+from .flux2.klein import XLLMFlux2KleinGenerate, XLLMFlux2KleinLoader
 from .minimax_h3_nodes import XLLMH3ConditioningLoader, XLLMH3Generate, XLLMH3TextEncode
 from .server import XLLMServerNode
 
@@ -30,4 +31,6 @@ class XLLMExtension(ComfyExtension):
             XLLMH3Generate,
             XLLMFluxGenerate,
             XLLMFluxLoader,
+            XLLMFlux2KleinGenerate,
+            XLLMFlux2KleinLoader,
         ]

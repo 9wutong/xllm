@@ -140,3 +140,21 @@ It accepts dimensions divisible by 16 (default `512*512`), 1 to 1000 steps
 support for explicit zero). Optional `input.latent` has shape
 `[128, height/16, width/16]`. Reference images, negative prompts, true CFG,
 Cache-DiT and quantization are unsupported.
+
+## FLUX.2 Klein in ComfyUI
+
+Install the [xLLM nodes](https://github.com/xLLM-AI/xllm/tree/main/xllm-omni/apps/comfyui) and restart ComfyUI.
+
+Use a distilled Klein checkpoint. Server mode sends plain text to
+`--model_id=flux2-klein`. The default workflow runs four steps.
+
+For integrated mode, place `model_index.json` and the entire `transformer/`
+directory under `models/diffusion_models/flux2-klein-4b/`. Select
+`flux2-klein-4b/transformer` in **xLLM FLUX.2 Klein DiT Loader**.
+Use a ComfyUI Qwen3-4B text encoder in `models/text_encoders/qwen_3_4b.safetensors`
+and the FLUX.2 VAE in `models/vae/flux2-vae.safetensors`. For Klein 9B,
+select `flux2-klein-9b/transformer` and `qwen_3_8b.safetensors` together.
+Use Empty Flux 2 Latent, batch size 1 and CFG 1. Only text-to-image
+sampling is supported.
+
+[Server Mode](https://github.com/xLLM-AI/xllm/blob/main/xllm-omni/apps/comfyui/workflows/flux2_klein_server_api.json) · [Integrated Mode](https://github.com/xLLM-AI/xllm/blob/main/xllm-omni/apps/comfyui/workflows/flux2_klein_integrated_api.json)

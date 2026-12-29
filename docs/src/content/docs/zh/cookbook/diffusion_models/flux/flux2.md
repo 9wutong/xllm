@@ -125,3 +125,13 @@ Path("flux2.png").write_bytes(base64.b64decode(result))
 ```
 
 Python 后端在 eager 模式下使用稠密注意力，每次请求生成一张图。宽高须为 16 的倍数，默认 `512*512`。去噪步数支持 1 到 1000 步，默认 28 步。引导系数默认 3.5，种子默认 42，支持显式传 0。可选的 `input.latent` 形状为 `[128, height/16, width/16]`。暂不支持参考图、负向提示词、true CFG、Cache-DiT 和量化。
+
+## 在 ComfyUI 中使用 FLUX.2 Klein
+
+安装 [xLLM 节点](https://github.com/xLLM-AI/xllm/tree/main/xllm-omni/apps/comfyui)，然后重启 ComfyUI。
+
+服务模式选择蒸馏版 Klein，以 `--model_id=flux2-klein` 启动服务，默认采样 4 步。
+
+集成模式在 `models/diffusion_models/flux2-klein-4b/` 下保留 `model_index.json` 和整个 `transformer/` 目录。加载器选择 `flux2-klein-4b/transformer`，与 `models/text_encoders/qwen_3_4b.safetensors` 配套。9B 应改用 `flux2-klein-9b/transformer` 和 `qwen_3_8b.safetensors`。两者均使用 `models/vae/flux2-vae.safetensors`、Empty Flux 2 Latent、批大小 1 和 CFG 1，仅支持文生图。
+
+[Server Mode](https://github.com/xLLM-AI/xllm/blob/main/xllm-omni/apps/comfyui/workflows/flux2_klein_server_api.json) · [Integrated Mode](https://github.com/xLLM-AI/xllm/blob/main/xllm-omni/apps/comfyui/workflows/flux2_klein_integrated_api.json)
