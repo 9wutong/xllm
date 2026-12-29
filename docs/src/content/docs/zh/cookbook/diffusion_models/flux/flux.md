@@ -204,3 +204,13 @@ FLUX.1-dev、Fill 和 Canny 可在同一个请求内复用前面步骤的残差�
 前段层数至少为 1，前后两段之和不能超过双流层和单流层总数（FLUX.1-dev 为 19 + 38）。
 可选的 `static_step_mask` 每步对应一位，首位必须为 `1`。
 `1` 表示执行计算，`0` 表示复用残差。
+
+## 在 ComfyUI 中使用 FLUX.1 Fill
+
+安装 [xLLM 节点](https://github.com/xLLM-AI/xllm/tree/main/xllm-omni/apps/comfyui)，然后重启 ComfyUI。
+
+使用 `--model_id=flux-fill` 启动 Fill 服务。将 `image.png` 和同尺寸的 `mask.png` 放入 ComfyUI 的 input 目录。宽高须为 16 的倍数。示例读取遮罩的红色通道，白色区域需要重绘。服务模式可能改变遮罩外的像素。
+
+集成模式复用 FLUX.1-dev 的文本编码器和 VAE。将 Fill 权重的 `transformer/` 链接到 `models/diffusion_models/flux1-fill`。使用 InpaintModelConditioning 并启用噪声遮罩，批大小和 CFG 均为 1。
+
+[Server Mode](https://github.com/xLLM-AI/xllm/blob/main/xllm-omni/apps/comfyui/workflows/flux_fill_server_api.json) · [Integrated Mode](https://github.com/xLLM-AI/xllm/blob/main/xllm-omni/apps/comfyui/workflows/flux_fill_integrated_api.json)

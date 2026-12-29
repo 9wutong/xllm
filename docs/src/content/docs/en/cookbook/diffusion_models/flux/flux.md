@@ -229,3 +229,21 @@ The front count must be positive. Front and back counts together cannot
 exceed the number of joint and single-stream blocks (19 + 38 for FLUX.1-dev).
 An optional `static_step_mask` uses one bit per step, starting with `1`.
 A `1` computes the step and a `0` reuses the cached residual.
+
+## FLUX.1 Fill in ComfyUI
+
+Install the [xLLM nodes](https://github.com/xLLM-AI/xllm/tree/main/xllm-omni/apps/comfyui) and restart ComfyUI.
+
+Start the FLUX.1 Fill service with `--model_id=flux-fill`. Place an RGB
+`image.png` and a matching `mask.png` in ComfyUI's input directory.
+Use white for the area to replace and black for the area to preserve.
+The workflow reads the red channel of the mask. Use one image with
+dimensions divisible by 16. Server mode sends both files as PNG and may
+change pixels outside the mask.
+
+For integrated mode, use the FLUX.1-dev text encoders and VAE. Link the
+Fill checkpoint's `transformer/` to `models/diffusion_models/flux1-fill`.
+Connect **InpaintModelConditioning** to KSampler with its noise mask enabled
+and select **xLLM FLUX.1 Fill DiT Loader**. Use batch size 1 and CFG 1.
+
+[Server Mode](https://github.com/xLLM-AI/xllm/blob/main/xllm-omni/apps/comfyui/workflows/flux_fill_server_api.json) · [Integrated Mode](https://github.com/xLLM-AI/xllm/blob/main/xllm-omni/apps/comfyui/workflows/flux_fill_integrated_api.json)

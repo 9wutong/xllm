@@ -76,6 +76,22 @@ jq '{prompt: .}' "$workflow" | curl -fsS http://127.0.0.1:8188/api/prompt \
   -H 'Content-Type: application/json' --data-binary @-
 ```
 
+## FLUX.1 Fill
+
+Start the FLUX.1 Fill service with `--model_id=flux-fill`. Place an RGB
+`image.png` and a matching `mask.png` in ComfyUI's input directory.
+Use white for the area to replace and black for the area to preserve.
+The workflow reads the red channel of the mask. Use one image with
+dimensions divisible by 16. Server mode sends both files as PNG and may
+change pixels outside the mask.
+
+For integrated mode, use the FLUX.1-dev text encoders and VAE. Link the
+Fill checkpoint's `transformer/` to `models/diffusion_models/flux1-fill`.
+Connect **InpaintModelConditioning** to KSampler with its noise mask enabled
+and select **xLLM FLUX.1 Fill DiT Loader**. Use batch size 1 and CFG 1.
+
+[Server Mode](workflows/flux_fill_server_api.json) · [Integrated Mode](workflows/flux_fill_integrated_api.json)
+
 ## MiniMax-H3 server mode
 
 Follow the [MiniMax-H3 cookbook](../../../docs/src/content/docs/en/cookbook/diffusion_models/minimax/minimax_h3.md#comfyui-server-mode)

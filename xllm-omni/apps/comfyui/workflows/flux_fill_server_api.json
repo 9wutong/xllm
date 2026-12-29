@@ -1,0 +1,54 @@
+{
+  "1": {
+    "class_type": "XLLMServer",
+    "inputs": {
+      "base_url": "http://127.0.0.1:8000",
+      "model": "flux-fill",
+      "timeout_seconds": 3600
+    }
+  },
+  "2": {
+    "class_type": "XLLMFluxFillGenerate",
+    "inputs": {
+      "server": [
+        "1",
+        0
+      ],
+      "prompt": "A white arctic fox sitting in snow, soft sunlight",
+      "image": [
+        "11",
+        0
+      ],
+      "mask": [
+        "12",
+        0
+      ],
+      "steps": 28,
+      "guidance": 30.0,
+      "seed": 42
+    }
+  },
+  "3": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "images": [
+        "2",
+        0
+      ],
+      "filename_prefix": "xLLM_FLUX_fill_server"
+    }
+  },
+  "11": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": "image.png"
+    }
+  },
+  "12": {
+    "class_type": "LoadImageMask",
+    "inputs": {
+      "image": "mask.png",
+      "channel": "red"
+    }
+  }
+}

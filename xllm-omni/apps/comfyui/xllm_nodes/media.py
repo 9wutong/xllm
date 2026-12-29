@@ -48,3 +48,16 @@ def decode_image(encoded: str) -> torch.Tensor:
     with Image.open(io.BytesIO(base64.b64decode(encoded, validate=True))) as image:
         pixels = np.array(image.convert("RGB"), dtype=np.float32)
     return torch.from_numpy(pixels).div_(255).unsqueeze(0)
+
+
+def image_source(name: str, pixels: torch.Tensor) -> dict[str, str]:
+    """Encode an RGB image or a grayscale mask as one lossless HTTP media source."""
+    values = pixels.detach().float().clamp(0, 1).mul(255).round().byte().cpu().numpy()
+    stream = io.BytesIO()
+    Image.fromarray(values).save(stream, format="PNG")
+    return {
+        "type": "base64",
+        "modality": "image",
+        "name": name,
+        "base64": base64.b64encode(stream.getvalue()).decode("ascii"),
+    }
